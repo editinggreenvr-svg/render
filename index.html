@@ -1,0 +1,513 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Arrow Clicker</title>
+<style>
+  :root{
+    --bg1: #0f1724;
+    --bg2: #071028;
+    --card: rgba(255,255,255,0.05);
+    --accent: #6de7ff;
+    --accent-2: #7bffb2;
+    --muted: rgba(255,255,255,0.6);
+    --glass: rgba(255,255,255,0.03);
+    --glass-2: rgba(255,255,255,0.02);
+    --success: #7effc7;
+    --danger: #ff7b7b;
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    background: linear-gradient(160deg,var(--bg1),var(--bg2));
+    color: #eaf6ff;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:32px;
+  }
+
+  .app{
+    width:100%;
+    max-width:980px;
+    border-radius:14px;
+    padding:20px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    box-shadow: 0 10px 30px rgba(2,6,23,0.6);
+    display:grid;
+    grid-template-columns: 1fr 360px;
+    gap:18px;
+    align-items:start;
+  }
+
+  header{
+    grid-column:1/-1;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+  }
+  header .title{
+    display:flex;
+    gap:12px;
+    align-items:center;
+  }
+  .logo{
+    width:56px;height:56px;border-radius:10px;
+    background:linear-gradient(135deg,var(--accent),var(--accent-2));
+    display:grid;place-items:center;font-weight:700;color:#042;
+    font-size:22px;box-shadow: 0 6px 18px rgba(0,0,0,0.5);
+  }
+  h1{margin:0;font-size:20px}
+  p.lead{margin:0;color:var(--muted);font-size:13px}
+
+  /* Main play area */
+  .play{
+    background:linear-gradient(180deg,var(--glass),var(--glass-2));
+    border-radius:12px;padding:18px;
+    min-height:420px; display:flex;flex-direction:column;gap:12px;
+    border:1px solid rgba(255,255,255,0.03);
+  }
+
+  .score-row{
+    display:flex;gap:12px;align-items:center;justify-content:space-between;
+  }
+  .money{
+    font-size:28px;font-weight:700;letter-spacing:0.6px;
+  }
+  .per-press{color:var(--muted);font-size:13px}
+
+  .arena{
+    flex:1;border-radius:10px;background:
+      radial-gradient(circle at 20% 10%, rgba(109,231,255,0.06), transparent 6%),
+      radial-gradient(circle at 80% 70%, rgba(123,255,178,0.04), transparent 8%),
+      linear-gradient(180deg, rgba(255,255,255,0.015), rgba(255,255,255,0.01));
+    display:grid;place-items:center;position:relative;overflow:hidden;padding:18px;
+    border:1px solid rgba(255,255,255,0.02);
+  }
+
+  .instructions{
+    text-align:center;color:var(--muted);font-size:14px;margin-bottom:6px;
+  }
+
+  .arrows{
+    display:grid;grid-template-columns:repeat(3,72px);gap:10px;
+    justify-content:center;align-items:center;
+  }
+  .spacer{height:0}
+  .arrow{
+    width:72px;height:72px;border-radius:10px;background:rgba(255,255,255,0.02);
+    display:grid;place-items:center;font-size:28px;font-weight:700;
+    color:var(--muted);user-select:none;border:1px solid rgba(255,255,255,0.02);
+    transition:transform .08s ease, box-shadow .08s ease, background .08s ease;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.25), inset 0 -2px 0 rgba(0,0,0,0.03);
+  }
+  .arrow.active{transform:translateY(-6px) scale(1.03); color:#012; background:linear-gradient(180deg,var(--accent),var(--accent-2)); box-shadow: 0 18px 30px rgba(0,0,0,0.35)}
+  .arrow.k{font-size:24px}
+
+  /* Right column - shop */
+  .shop{
+    background: linear-gradient(180deg, rgba(255,255,255,0.015), rgba(255,255,255,0.01));
+    border-radius:12px;padding:14px;border:1px solid rgba(255,255,255,0.03);
+    display:flex;flex-direction:column;gap:12px;
+  }
+  .shop h3{margin:0;font-size:15px}
+  .shop .balance{color:var(--muted);font-size:13px}
+  .items{display:grid;gap:10px}
+  .item{
+    display:flex;gap:12px;align-items:center;padding:10px;border-radius:10px;background:var(--card);
+    border:1px solid rgba(255,255,255,0.02);
+  }
+  .item .meta{flex:1}
+  .item .meta .name{font-weight:700}
+  .item .meta .desc{color:var(--muted);font-size:13px}
+  .item .buy{white-space:nowrap;padding:8px 10px;border-radius:8px;background:linear-gradient(90deg,var(--accent),var(--accent-2));color:#023;font-weight:700;border:none;cursor:pointer}
+  .item .buy:disabled{opacity:0.45;cursor:not-allowed}
+
+  .footer{
+    display:flex;gap:12px;align-items:center;justify-content:space-between;padding-top:6px;
+    border-top:1px dashed rgba(255,255,255,0.02);margin-top:6px;color:var(--muted);font-size:13px;
+  }
+
+  /* small screens */
+  @media (max-width:880px){
+    .app{grid-template-columns:1fr; padding:14px}
+    .shop{order:2}
+    .play{order:1}
+  }
+
+  /* little badges */
+  .badge{
+    background: rgba(255,255,255,0.03);
+    padding:6px 8px;border-radius:999px;font-weight:700;font-size:13px;color:var(--muted)
+  }
+
+  /* tooltip like hint */
+  .hint{font-size:12px;color:var(--muted)}
+</style>
+</head>
+<body>
+  <main class="app" role="application" aria-label="Arrow Clicker">
+    <header>
+      <div class="title">
+        <div class="logo">→←↑↓</div>
+        <div>
+          <h1>Arrow Clicker</h1>
+          <p class="lead">Spam your arrow keys to earn money. Buy upgrades to automate and multiply earnings.</p>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <div class="badge" id="bestStreak">Streak: 0</div>
+        <div class="badge" id="pps">Per key: $0</div>
+      </div>
+    </header>
+
+    <section class="play" aria-live="polite">
+      <div class="score-row">
+        <div>
+          <div class="money" id="money">$0</div>
+          <div class="per-press" id="moneyPer">+ $1 per press</div>
+        </div>
+        <div style="text-align:right">
+          <div class="hint">Press any arrow key</div>
+          <div class="hint">Best streak persists in this browser</div>
+        </div>
+      </div>
+
+      <div class="arena" id="arena">
+        <div style="width:100%;max-width:640px">
+          <div class="instructions">Press the arrow keys below or on your keyboard. Hold fast for combos!</div>
+
+          <div class="arrows" aria-hidden="true">
+            <div class="spacer"></div>
+            <div class="arrow k" id="up">↑</div>
+            <div class="spacer"></div>
+
+            <div class="arrow" id="left">←</div>
+            <div class="arrow" id="down">↓</div>
+            <div class="arrow" id="right">→</div>
+          </div>
+
+          <!-- visual feedback area -->
+          <div style="text-align:center;margin-top:14px;color:var(--muted)" id="feedback">Good luck, archer!</div>
+        </div>
+      </div>
+
+      <div class="footer">
+        <div id="notice">Tip: alternate keys to build streaks for bonus multipliers.</div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <button id="reset" class="badge" title="Reset progress">Reset</button>
+          <div class="hint">Saved locally</div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="shop" aria-label="Shop and upgrades">
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <h3>Shop</h3>
+        <div class="balance" id="shopBalance">Balance: $0</div>
+      </div>
+
+      <div class="items" id="items">
+        <!-- Items filled by JS -->
+      </div>
+
+      <div style="margin-top:auto">
+        <div style="display:flex;gap:8px;align-items:center;justify-content:space-between">
+          <div>
+            <div style="font-weight:700">Auto Arrows</div>
+            <div class="hint">Automatically presses arrows each second</div>
+          </div>
+          <div id="autoCount" class="hint">0 owned</div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+<script>
+/*
+ Arrow Clicker - single-file game
+ - Arrow keys add money
+ - Upgrades in shop: Multiplier, Auto-pressers, Quick Boost
+ - Streak system increases multiplier when pressing different keys quickly
+ - Persistent via localStorage
+*/
+
+// --- Game state & config ---
+const state = {
+  money: 0,
+  basePerPress: 1,
+  multiplier: 1,
+  autoOwned: 0,
+  bestStreak: 0,
+  currentStreak: 0,
+  lastKey: null,
+  lastPressTime: 0,
+  autoIntervalId: null,
+  feedbackTimer: null
+};
+
+const shopItems = [
+  {
+    id: 'multiplier1',
+    name: 'Press Multiplier +1',
+    desc: 'Permanent +1 to multiplier (increases money per press)',
+    baseCost: 25,
+    apply(ownerCount = 1) {
+      state.multiplier += 1;
+    }
+  },
+  {
+    id: 'multiplier2',
+    name: 'Press Multiplier +5',
+    desc: 'Big multiplier bump',
+    baseCost: 200,
+    apply(ownerCount = 1) {
+      state.multiplier += 5;
+    }
+  },
+  {
+    id: 'auto',
+    name: 'Auto Arrow',
+    desc: 'Automatically presses an arrow once per second',
+    baseCost: 80,
+    apply(ownerCount = 1) {
+      state.autoOwned += 1;
+      setupAuto();
+    }
+  },
+  {
+    id: 'quick',
+    name: 'Quick Boost',
+    desc: 'One-time +100 money',
+    baseCost: 100,
+    apply(ownerCount = 1) {
+      state.money += 100;
+      updateUI();
+    }
+  }
+];
+
+// price formula: baseCost * (1.25 ^ owned)
+function priceFor(itemId){
+  const key = `owned_${itemId}`;
+  const owned = parseInt(localStorage.getItem(key) || '0', 10);
+  const item = shopItems.find(i=> i.id === itemId);
+  return Math.floor(item.baseCost * Math.pow(1.25, owned));
+}
+
+// --- DOM refs ---
+const moneyEl = document.getElementById('money');
+const moneyPerEl = document.getElementById('moneyPer');
+const ppsEl = document.getElementById('pps');
+const bestStreakEl = document.getElementById('bestStreak');
+const shopBalanceEl = document.getElementById('shopBalance');
+const itemsEl = document.getElementById('items');
+const feedbackEl = document.getElementById('feedback');
+const resetBtn = document.getElementById('reset');
+const autoCountEl = document.getElementById('autoCount');
+
+// arrow elements for visual feedback
+const arrowEls = {
+  ArrowUp: document.getElementById('up'),
+  ArrowLeft: document.getElementById('left'),
+  ArrowDown: document.getElementById('down'),
+  ArrowRight: document.getElementById('right'),
+};
+
+// --- Persistence ---
+function saveState(){
+  const save = {
+    money: state.money,
+    multiplier: state.multiplier,
+    basePerPress: state.basePerPress,
+    autoOwned: state.autoOwned,
+    bestStreak: state.bestStreak
+  };
+  localStorage.setItem('arrow_clicker_save', JSON.stringify(save));
+}
+function loadState(){
+  const raw = localStorage.getItem('arrow_clicker_save');
+  if(!raw) return;
+  try{
+    const s = JSON.parse(raw);
+    state.money = s.money || 0;
+    state.multiplier = s.multiplier || state.multiplier;
+    state.basePerPress = s.basePerPress || state.basePerPress;
+    state.autoOwned = s.autoOwned || 0;
+    state.bestStreak = s.bestStreak || 0;
+    if(state.autoOwned) setupAuto();
+  }catch(e){
+    console.warn('Failed to load save', e);
+  }
+}
+
+// --- UI updates ---
+function updateUI(){
+  moneyEl.textContent = `$${formatNum(state.money)}`;
+  moneyPerEl.textContent = `+ $${formatNum(state.basePerPress * state.multiplier)} per press`;
+  ppsEl.textContent = `Per key: $${formatNum(state.basePerPress * state.multiplier)}`;
+  bestStreakEl.textContent = `Streak: ${state.bestStreak}`;
+  shopBalanceEl.textContent = `Balance: $${formatNum(state.money)}`;
+  autoCountEl.textContent = `${state.autoOwned} owned`;
+
+  // update shop
+  itemsEl.innerHTML = '';
+  for(const item of shopItems){
+    const owned = parseInt(localStorage.getItem(`owned_${item.id}`) || '0', 10);
+    const price = priceFor(item.id);
+    const it = document.createElement('div');
+    it.className = 'item';
+    it.innerHTML = `
+      <div class="meta">
+        <div class="name">${escapeHtml(item.name)} ${owned ? `<span style="font-weight:600;color:var(--muted);font-size:12px">×${owned}</span>` : ''}</div>
+        <div class="desc">${escapeHtml(item.desc)}</div>
+      </div>
+      <div><button class="buy" data-id="${item.id}">$${price}</button></div>
+    `;
+    const btn = it.querySelector('button.buy');
+    btn.disabled = state.money < price;
+    btn.addEventListener('click', ()=>buyItem(item.id));
+    itemsEl.appendChild(it);
+  }
+
+  saveState();
+}
+
+function setFeedback(msg, timeout=1200){
+  clearTimeout(state.feedbackTimer);
+  feedbackEl.textContent = msg;
+  state.feedbackTimer = setTimeout(()=> {
+    feedbackEl.textContent = 'Keep going!';
+  }, timeout);
+}
+
+// --- Helpers ---
+function formatNum(n){
+  // show large numbers compactly
+  if(n >= 1e9) return (n/1e9).toFixed(2) + 'B';
+  if(n >= 1e6) return (n/1e6).toFixed(2) + 'M';
+  if(n >= 1e3) return (n/1e3).toFixed(2) + 'k';
+  return n % 1 === 0 ? n : n.toFixed(2);
+}
+function escapeHtml(s){ return String(s).replace(/[&<>"']/g, c=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' })[c]); }
+
+// --- Core gameplay: pressing arrows ---
+function onArrowPress(key){
+  const now = Date.now();
+
+  // calc streak: different key than last + quick timing increases streak; repeating same key resets streak
+  if(state.lastKey && state.lastKey !== key && (now - state.lastPressTime) < 1000){
+    state.currentStreak++;
+  } else {
+    state.currentStreak = 1;
+  }
+  state.lastKey = key;
+  state.lastPressTime = now;
+  if(state.currentStreak > state.bestStreak) state.bestStreak = state.currentStreak;
+
+  // bonus multiplier for streaks (small)
+  const streakBonus = 1 + Math.min(0.5, (state.currentStreak - 1) * 0.05); // up to +50%
+  const earned = Math.floor(state.basePerPress * state.multiplier * streakBonus);
+
+  state.money += earned;
+
+  setFeedback(`+ $${earned} (${state.currentStreak} combo)`);
+  animateArrow(key);
+  updateUI();
+}
+
+// visual pop for arrow
+function animateArrow(key){
+  const el = arrowEls[key];
+  if(!el) return;
+  el.classList.add('active');
+  setTimeout(()=>el.classList.remove('active'), 140);
+}
+
+// keyboard listener
+window.addEventListener('keydown', (ev)=>{
+  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(ev.key)){
+    ev.preventDefault();
+    onArrowPress(ev.key);
+  }
+});
+
+// --- Shop / buying ---
+function buyItem(itemId){
+  const item = shopItems.find(i=> i.id === itemId);
+  if(!item) return;
+  const price = priceFor(itemId);
+  if(state.money < price) {
+    setFeedback('Not enough money');
+    return;
+  }
+  // charge
+  state.money -= price;
+  // increment owned count
+  const key = `owned_${itemId}`;
+  const owned = parseInt(localStorage.getItem(key) || '0', 10) + 1;
+  localStorage.setItem(key, String(owned));
+  // apply effect
+  item.apply(owned);
+  setFeedback(`Bought ${item.name}`);
+  updateUI();
+}
+
+// --- Auto setup ---
+function setupAuto(){
+  // clear old
+  if(state.autoIntervalId) {
+    clearInterval(state.autoIntervalId);
+    state.autoIntervalId = null;
+  }
+  if(state.autoOwned > 0){
+    state.autoIntervalId = setInterval(()=> {
+      // simulate random arrow press each second
+      const keys = ['ArrowUp','ArrowLeft','ArrowDown','ArrowRight'];
+      const k = keys[Math.floor(Math.random() * keys.length)];
+      onArrowPress(k);
+    }, 1000);
+  }
+}
+
+// --- reset & other actions ---
+resetBtn.addEventListener('click', ()=>{
+  if(!confirm('Reset your progress? This will erase local save.')) return;
+  localStorage.clear();
+  location.reload();
+});
+
+// --- init UI & load shop costs -->
+function initShopUI(){
+  // ensure owned keys exist
+  for(const it of shopItems){
+    const key = `owned_${it.id}`;
+    if(!localStorage.getItem(key)) localStorage.setItem(key, '0');
+  }
+}
+
+// --- boot sequence ---
+function boot(){
+  initShopUI();
+  loadState();
+  updateUI();
+  // little warm welcome
+  setFeedback('Ready — press an arrow!', 1600);
+}
+boot();
+
+// Save periodically (in case)
+setInterval(saveState, 5000);
+
+// Keep UI consistent if user switches tabs and something changed in localStorage
+window.addEventListener('storage', ()=>{
+  loadState();
+  updateUI();
+});
+</script>
+</body>
+</html>
